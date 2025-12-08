@@ -115,7 +115,7 @@
 
     <div class="ui-overlay">
         <div>
-            <h2>姿态球Pro (Fade View)</h2>
+            <h2>姿态球Pro (Fix Dir)</h2>
             <div class="instruction">
                 模式: <span id="modeName" class="highlight">遥控器中心</span> | 
                 视角朝向: <span id="headingVal">0°</span>
@@ -252,10 +252,8 @@
             canvas.width = 1; canvas.height = 256;
             const ctx = canvas.getContext('2d');
             const grad = ctx.createLinearGradient(0, 0, 0, 256);
-            // Cone UV: 底部(开口)通常v=0, 顶部(尖端)v=1
-            // 我们希望：顶部(尖端)不透明，底部(远处)透明
-            grad.addColorStop(0, 'rgba(255, 255, 255, 0)');   // 底部透明
-            grad.addColorStop(1, 'rgba(255, 255, 255, 0.4)'); // 顶部半透明
+            grad.addColorStop(0, 'rgba(255, 255, 255, 0)');   
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0.4)'); 
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, 1, 256);
             return new THREE.CanvasTexture(canvas);
@@ -268,27 +266,26 @@
         rcMesh.position.y = 2; rcMesh.castShadow = true;
         rcGroup.add(rcMesh);
 
-        // ★★★ RC 视野锥 (小 & 渐变透明) ★★★
+        // RC 视野锥
         const viewConeGroup = new THREE.Group();
         viewConeGroup.position.y = 2;
         rcGroup.add(viewConeGroup);
 
         const fadeTex = createFadeTexture();
-        const rcConeHeight = 40; // 缩短
+        const rcConeHeight = 40; 
         const viewCone = new THREE.Mesh(
-            new THREE.ConeGeometry(10, rcConeHeight, 32, 1, true), // 半径减小到10
+            new THREE.ConeGeometry(10, rcConeHeight, 32, 1, true),
             new THREE.MeshBasicMaterial({ 
                 color: 0x0070f0, 
                 transparent: true, 
-                alphaMap: fadeTex, // 使用透明度贴图
+                alphaMap: fadeTex, 
                 side: THREE.DoubleSide,
                 depthWrite: false 
             })
         );
-        viewCone.geometry.translate(0, -rcConeHeight/2, 0); // 尖端对准原点
-        viewCone.rotation.x = Math.PI / 2; // 指向 +Z
+        viewCone.geometry.translate(0, -rcConeHeight/2, 0); 
+        viewCone.rotation.x = Math.PI / 2; 
         viewConeGroup.add(viewCone);
-
 
         // --- 无人机建模 ---
         function createDrone() {
@@ -319,10 +316,10 @@
             const gimbal = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 16), blackMat);
             gimbal.position.set(0, -0.5, -3.5); group.add(gimbal);
 
-            // ★★★ Drone 视野锥 (缩小到和机身差不多) ★★★
-            const droneConeHeight = 15; // 长度减小
+            // Drone 视野锥
+            const droneConeHeight = 15; 
             const droneCone = new THREE.Mesh(
-                new THREE.ConeGeometry(4, droneConeHeight, 32, 1, true), // 半径减小到4
+                new THREE.ConeGeometry(4, droneConeHeight, 32, 1, true), 
                 new THREE.MeshBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })
             );
             droneCone.geometry.translate(0, -droneConeHeight/2, 0); 
@@ -360,7 +357,9 @@
 
             const camAzimuth = controls.getAzimuthalAngle(); 
             viewConeGroup.rotation.y = camAzimuth; 
-            const smoothAngleDeg = getContinuousAngle(camAzimuth) * (180 / Math.PI);
+            
+            // ★★★ 修复点：取反 camAzimuth 以修正罗盘旋转方向 ★★★
+            const smoothAngleDeg = getContinuousAngle(-camAzimuth) * (180 / Math.PI);
             
             let displayHeading = -(smoothAngleDeg % 360);
             if(displayHeading < 0) displayHeading += 360;
